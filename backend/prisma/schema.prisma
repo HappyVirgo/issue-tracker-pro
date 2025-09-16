@@ -1,0 +1,72 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  VIEWER
+  CONTRIBUTOR
+  ADMIN
+}
+
+enum IssueStatus {
+  OPEN
+  IN_PROGRESS
+  CLOSED
+}
+
+enum IssuePriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  role      UserRole @default(VIEWER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  createdIssues Issue[] @relation("IssueCreatedBy")
+  updatedIssues Issue[] @relation("IssueUpdatedBy")
+  assignedIssues Issue[] @relation("IssueAssignedTo")
+
+  @@map("users")
+}
+
+model Issue {
+  id          String        @id @default(cuid())
+  title       String
+  description String?
+  status      IssueStatus   @default(OPEN)
+  priority    IssuePriority @default(MEDIUM)
+  labels      String[]      @default([])
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  // Foreign keys
+  createdById String
+  updatedById String
+  assigneeId  String?
+
+  // Relations
+  createdBy User @relation("IssueCreatedBy", fields: [createdById], references: [id])
+  updatedBy User @relation("IssueUpdatedBy", fields: [updatedById], references: [id])
+  assignee  User? @relation("IssueAssignedTo", fields: [assigneeId], references: [id])
+
+  @@index([status, priority])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([assigneeId])
+  @@map("issues")
+}
